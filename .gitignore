@@ -1,0 +1,22 @@
+# Secrets: Alpaca API keys live only in .env
+.env
+
+# Market data: re-created by the pipeline, never committed (Alpaca's terms do not allow redistribution)
+data/*
+!data/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
