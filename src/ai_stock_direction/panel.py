@@ -32,6 +32,7 @@ FEATURE_GROUPS = {
     "calendar": ["day_of_week"],
 }
 FEATURES = [f for group in FEATURE_GROUPS.values() for f in group]
+SHARE_CLASSES = {"GOOGL": "GOOG"}
 CRASH_DROP, CRASH_SPACING = -0.20, 20
 CRASH_HORIZONS = {"1 week": 5, "1 month": 21, "3 months": 63, "6 months": 126, "1 year": 252}
 TARGETS = ["y_up_1d", "y_up_5d", "y_beat_median_5d"]
@@ -74,6 +75,7 @@ def calendar_of(daily: pd.DataFrame) -> np.ndarray:
 def company_info(companies: pd.DataFrame) -> pd.DataFrame:
     info = companies[["ticker", "download_symbol", "security", "gics_sector", "gics_sub_industry"]].copy()
     key = info["download_symbol"].where(info["download_symbol"].isin(list(AI_COMPANIES)), info["ticker"])
+    key = key.replace(SHARE_CLASSES)
     info["is_ai"] = key.isin(list(AI_COMPANIES))
     info["ai_layer"] = key.map(AI_COMPANIES)
     return info.rename(columns={"ticker": "member_ticker", "download_symbol": "company"})
