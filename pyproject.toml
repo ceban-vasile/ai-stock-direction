@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ai-stock-direction"
 version = "0.1.0"
-description = "Calibrated 5-day direction forecasts for US-listed AI stocks, built on Alpaca market data."
+description = "Calibrated directional forecasting for S&P 500 stocks, with selective trading."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Ceban Vasile" }, { name = "Negai Marin" }]
@@ -13,12 +13,21 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.2",
     "matplotlib>=3.8",
+    "pyarrow>=15",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
     "ruff>=0.6",
+]
+notebooks = [
+    "jupyterlab>=4",
+    "ipykernel>=6.29",
+    "seaborn>=0.13",
+    "scipy>=1.12",
+    "statsmodels>=0.14",
+    "scikit-learn>=1.4",
 ]
 
 [project.scripts]
@@ -38,3 +47,6 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*" = ["E501", "E702", "B007", "B905"]
