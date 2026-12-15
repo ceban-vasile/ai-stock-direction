@@ -22,7 +22,7 @@ Open them in order. Each one starts with a short explanation and explains how to
 | [01_data_collection](notebooks/01_data_collection.ipynb) | sources, glossary (ticker, security, GICS, SIP vs IEX), why there are more than 500 tickers, renamed companies, coverage |
 | [02_cleaning_and_features](notebooks/02_cleaning_and_features.ipynb) | dataset overview, how the market works, halts, big moves checked against news, splits, cleaning funnel, the 21 features, targets, leakage check |
 | [03_eda_sp500](notebooks/03_eda_sp500.ipynb) | base rate, SPY benchmark, return distributions, market periods and VIX, big crashes ("buy the dip?"), autocorrelation, feature signal, correlations |
-| [04_eda_ai_subtheme](notebooks/04_eda_ai_subtheme.ipynb) | AI companies vs the rest, event study with NVDA |
+| [04_eda_ai_subtheme](notebooks/04_eda_ai_subtheme.ipynb) | AI companies vs the rest, event study with NVDA, panic weeks of the biggest companies (does the fall spread to AI and the market, and did the stock recover?) |
 
 Figures are saved to [reports/figures/midterm1/](reports/figures/midterm1/).
 
