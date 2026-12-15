@@ -77,7 +77,7 @@ def adjustment_errors(bars, raw):
     return (adjusted_ret.abs() - traded_ret.abs()) > ADJUSTMENT_GAP
 
 
-def drop_untraded_days(bars, raw):
+def drop_untraded_days(bars, raw, restart_after_halts=True):
     """Remove days without real trading and start a new stretch of history after them.
 
     A day is not a real trading day when
@@ -91,13 +91,19 @@ def drop_untraded_days(bars, raw):
     return, average or target reaches across a gap. Bars must be sorted by ticker,
     then date, with a default index.
 
+    With restart_after_halts=False a short halt (zero volume, price not frozen) is removed
+    without a restart, so the next return is measured from the last real trade.
+
     Returns the kept bars, the number of days removed and the wrong-adjustment days.
     """
     same_as_before = bars["close"].eq(bars.groupby("ticker")["close"].shift(1))
     run = (~same_as_before).cumsum()
     run_length = same_as_before.groupby(run).transform("sum") + 1
-    untraded = (bars["volume"] <= 0) | (bars["close"] <= 0) | (run_length >= FROZEN_DAYS)
+    frozen = run_length >= FROZEN_DAYS
+    not_positive = bars["close"] <= 0
+    untraded = (bars["volume"] <= 0) | not_positive | frozen
     broken = adjustment_errors(bars, raw) & ~untraded
-    bars["segment"] = (untraded | broken).astype(int).groupby(bars["ticker"]).cumsum()
+    restart = untraded if restart_after_halts else (not_positive | frozen)
+    bars["segment"] = (restart | broken).astype(int).groupby(bars["ticker"]).cumsum()
     errors = [f"{t} {d}" for t, d in zip(bars.loc[broken, "ticker"], bars.loc[broken, "date"], strict=True)]
     return bars[~untraded].copy(), int(untraded.sum()), errors
