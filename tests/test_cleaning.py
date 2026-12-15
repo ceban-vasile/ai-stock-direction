@@ -15,6 +15,16 @@ def test_zero_volume_days_are_removed_and_history_restarts_after_them(bars_facto
     assert kept["segment"].iloc[4] != kept["segment"].iloc[3]
 
 
+def test_a_short_halt_is_removed_but_the_return_across_it_is_kept(bars_factory):
+    bars = bars_factory("BIIB", [10.0, 11.0, 11.0, 15.0], volumes=[1000, 1000, 0, 1000])
+
+    kept, removed, _ = drop_untraded_days(bars.copy(), bars, restart_after_halts=False)
+
+    assert removed == 1
+    assert kept["close"].tolist() == [10.0, 11.0, 15.0]
+    assert kept["segment"].nunique() == 1
+
+
 def test_frozen_price_for_five_days_is_removed_but_four_is_kept(bars_factory):
     frozen5 = bars_factory("SN", [1, 2, 3, 3, 3, 3, 3, 4])   # close 3 five days in a row
     frozen4 = bars_factory("OK", [1, 2, 3, 3, 3, 3, 4, 5])   # close 3 four days in a row
