@@ -34,6 +34,7 @@ FEATURE_GROUPS = {
 FEATURES = [f for group in FEATURE_GROUPS.values() for f in group]
 SHARE_CLASSES = {"GOOGL": "GOOG"}
 CRASH_DROP, CRASH_SPACING = -0.20, 20
+PANIC_DROP, PANIC_TOP, RECOVERY_LIMIT = -0.15, 20, 252
 CRASH_HORIZONS = {"1 week": 5, "1 month": 21, "3 months": 63, "6 months": 126, "1 year": 252}
 TARGETS = ["y_up_1d", "y_up_5d", "y_beat_median_5d"]
 
@@ -379,6 +380,84 @@ def attach_forward(events: pd.DataFrame, forward: dict[str, pd.DataFrame]) -> pd
         stacked = wide.stack().rename(name).reset_index()
         out = out.merge(stacked, on=["date", "ticker"], how="left")
     return out
+
+
+def size_rank(panel: pd.DataFrame) -> pd.Series:
+    return panel.groupby("date")["dollar_volume_20d"].rank(ascending=False, method="first")
+
+
+def others_mean(panel: pd.DataFrame, events: pd.DataFrame, column: str) -> pd.DataFrame:
+    totals = panel.groupby(["date", "is_ai"])[column].agg(["sum", "count"]).unstack("is_ai")
+    lookup = panel.set_index(["date", "ticker"])[column]
+    own = lookup.reindex(pd.MultiIndex.from_frame(events[["date", "ticker"]])).fillna(0).to_numpy()
+    out = pd.DataFrame(index=events.index)
+    for flag, name in [(True, "AI others"), (False, "rest")]:
+        total = totals[("sum", flag)].reindex(events["date"]).to_numpy()
+        count = totals[("count", flag)].reindex(events["date"]).to_numpy()
+        mine = (events["is_ai"] == flag).to_numpy()
+        out[name] = (total - own * mine) / (count - mine)
+    return out
+
+
+def panic_weeks(panel: pd.DataFrame, drop: float = PANIC_DROP, top: int = PANIC_TOP) -> pd.DataFrame:
+    big = panel[size_rank(panel) <= top]
+    events = crash_events(big, drop=drop).drop(columns="kind")
+    spill = others_mean(panel, events, "ret_5d")
+    events["AI others 5d"], events["rest 5d"] = spill["AI others"], spill["rest"]
+    events["kind"] = np.where(events["mkt_ret_5d"] <= -0.10, "whole market fell", "stock fell alone")
+    return events
+
+
+def recovery_days(daily: pd.DataFrame, events: pd.DataFrame, limit: int = RECOVERY_LIMIT) -> pd.Series:
+    wide = daily.pivot_table(index="date", columns="ticker", values="close")
+    position = {day: i for i, day in enumerate(wide.index)}
+    days = []
+    for row in events.itertuples(index=False):
+        i = position[row.date]
+        before = wide[row.ticker].iloc[i - 5]
+        after = wide[row.ticker].iloc[i + 1: i + 1 + limit].to_numpy()
+        hit = np.flatnonzero(after >= before)
+        if len(hit):
+            days.append(float(hit[0] + 1))
+        elif len(after) < limit:
+            days.append(np.nan)
+        else:
+            days.append(np.inf)
+    return pd.Series(days, index=events.index, name="days to recover")
+
+
+def recovery_label(days: pd.Series) -> pd.Series:
+    bins = [0, 21, 63, 252, np.inf]
+    labels = ["within 1 month", "1–3 months", "3–12 months", "not within a year"]
+    label = pd.cut(days, bins=bins, labels=labels).astype(object)
+    return label.where(days.notna(), "too recent to tell")
+
+
+def event_paths(panel: pd.DataFrame, daily: pd.DataFrame, events: pd.DataFrame, before: int = 5,
+                after: int = 60) -> pd.DataFrame:
+    wide = daily.pivot_table(index="date", columns="ticker", values="close")
+    dates = wide.index
+    sums = panel.groupby(["date", "is_ai"])["ret_1d"].agg(["sum", "count"]).unstack("is_ai").reindex(dates)
+    own_ret = panel.pivot_table(index="date", columns="ticker", values="ret_1d").reindex(dates)
+    rows = []
+    for number, row in enumerate(events.itertuples(index=False)):
+        i = dates.get_loc(row.date)
+        window = dates[i - before: i + after + 1]
+        if len(window) < before + after + 1:
+            continue
+        rel = np.arange(-before, after + 1)
+        stock = wide.loc[window, row.ticker] / wide.loc[window[0], row.ticker] - 1
+        own = own_ret.loc[window, row.ticker].fillna(0).to_numpy() if row.ticker in own_ret else np.zeros(len(window))
+        paths = {"stock": stock.to_numpy()}
+        for flag, name in [(True, "AI others"), (False, "rest")]:
+            mine = flag == row.is_ai
+            daily_mean = (sums.loc[window, ("sum", flag)].to_numpy() - own * mine) / (
+                sums.loc[window, ("count", flag)].to_numpy() - mine)
+            daily_mean[0] = 0.0
+            paths[name] = np.cumprod(1 + np.nan_to_num(daily_mean)) - 1
+        for name, values in paths.items():
+            rows.append(pd.DataFrame({"event": number, "day": rel, "series": name, "return": values}))
+    return pd.concat(rows, ignore_index=True)
 
 
 def yearly_returns(daily: pd.DataFrame, panel: pd.DataFrame) -> pd.DataFrame:
