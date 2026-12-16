@@ -6,11 +6,11 @@ Current stage: **Midterm 1** (data collection, cleaning and EDA). Modelling come
 
 | | |
 |---|---|
-| Universe | every company that was in the S&P 500 at any point in the period, counted only on the days it was a member (point-in-time, no survivorship bias): 628 companies |
+| Universe | every company that was in the S&P 500 at any point in the period, counted only on the days it was a member (point-in-time, no survivorship bias): 630 companies |
 | Subtheme | AI companies vs the rest of the index |
-| Period | 2020-01-02 → 2026-12-07 (downloaded from 2019-10 for the rolling windows) |
+| Period | 2020-01-02 → 2026-12-08. Prices run from 2019-10 (warm-up for rolling windows) to 2026-12-15; the table ends 5 trading days earlier because every row needs its 5-day future |
 | Data | Alpaca Market Data API: daily bars (SIP, adjusted and as traded), 30-min bars (IEX); Cboe VIX; S&P 500 membership history |
-| Table | `data/processed/daily_panel.parquet`: 874,699 rows (1 row = 1 company on 1 day), 21 numeric features + 3 categories (sector, AI or not, AI layer) |
+| Table | `data/processed/daily_panel.parquet`: 875,201 rows (1 row = 1 company on 1 day), 21 numeric features + 3 categories (sector, AI or not, AI layer) |
 | Main target | `y_up_5d` = 1 if the close 5 trading days later is higher than today's close |
 
 ## Notebooks (Midterm 1)
@@ -120,7 +120,7 @@ python -m ai_stock_direction.collect_bars --timeframes 1Day   # daily bars, adju
 python -m ai_stock_direction.intraday                    # 30-min bars (IEX), extends files already on disk
 ```
 
-The 30-min download is slow: Alpaca returns about 3 weeks of one stock per request. The bar downloads skip what is already on disk, so they can be stopped and started again.
+The 30-min download is slow: Alpaca returns about 3 weeks of one stock per request. The bar downloads only fetch the days after the last bar on disk, so running the same commands again adds the newest days, and they can be stopped and started again.
 
 ## Tests and lint
 
