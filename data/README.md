@@ -45,4 +45,6 @@ python -m ai_stock_direction.collect_bars --timeframes 1Day
 python -m ai_stock_direction.intraday        # 30-min bars (IEX); extends the files already in data/raw/bars/30Min_iex
 ```
 
+To add the newest days later, run the same commands again: they only download the days after the last bar on disk.
+
 Downloading all 30-min bars from scratch takes many hours (Alpaca returns ~3 weeks of one stock per request).
