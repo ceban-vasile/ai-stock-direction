@@ -20,6 +20,7 @@ BAD_SYMBOL_HISTORY = {"PARA": "Alpaca's PARA bars belong to another security; Pa
                               "is not available under any symbol"}
 SESSION_FIRST, SESSION_LAST = "09:30", "15:30"
 CHATGPT, DEEPSEEK, SAASPOCALYPSE, ANT_IPO = "2022-11-30", "2025-01-27", "2026-02-03", "2026-11-19"
+HUANG_RESIGNS = "2026-11-12"
 PERIODS = [("COVID 2020", "2020-01-01", "2020-12-31"), ("Bull 2021", "2021-01-01", "2021-12-31"),
            ("Bear 2022", "2022-01-01", "2022-11-29"), ("AI boom", "2022-11-30", "2026-12-31")]
 
