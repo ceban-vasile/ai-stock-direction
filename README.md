@@ -10,7 +10,7 @@ Current stage: **Midterm 1** (data collection, cleaning and EDA). Modelling come
 | Subtheme | AI companies vs the rest of the index |
 | Period | 2020-01-02 → 2026-12-07 (downloaded from 2019-10 for the rolling windows) |
 | Data | Alpaca Market Data API: daily bars (SIP, adjusted and as traded), 30-min bars (IEX); Cboe VIX; S&P 500 membership history |
-| Table | `data/processed/daily_panel.parquet`: 874,699 rows (1 row = 1 company on 1 day), 21 features |
+| Table | `data/processed/daily_panel.parquet`: 874,699 rows (1 row = 1 company on 1 day), 21 numeric features + 3 categories (sector, AI or not, AI layer) |
 | Main target | `y_up_5d` = 1 if the close 5 trading days later is higher than today's close |
 
 ## Notebooks (Midterm 1)
@@ -160,7 +160,7 @@ ai-stock-direction/
 ## Roadmap
 
 - [x] Data collection: point-in-time S&P 500, daily SIP bars, 30-min IEX bars, VIX
-- [x] Cleaning, 21 features, targets, leakage check, EDA (Midterm 1)
+- [x] Cleaning, 21 numeric + 3 category features, targets, leakage check, EDA (Midterm 1)
 - [ ] Walk-forward validation: logistic regression baseline vs gradient boosting
 - [ ] Probability calibration (reliability curves, Brier score)
 - [ ] Selective trading: act only above a probability threshold; coverage vs accuracy; compare with holding SPY after costs
