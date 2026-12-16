@@ -179,8 +179,14 @@ def add_more_price_features(bars: pd.DataFrame) -> pd.DataFrame:
     bars["rsi_14"] = 100 * gain / (gain + loss)
     bars["gap_1d"] = bars["open"] / previous - 1
     bars["range_1d"] = (bars["high"] - bars["low"]) / close
-    bars["dollar_volume_20d"] = np.log10(rolling_by(bars, close * bars["volume"], 20, "mean"))
+    bars["dollar_volume_20d"] = np.log10(rolling_by(bars, bars["traded_value"], 20, "mean"))
     return bars
+
+
+def traded_value(bars: pd.DataFrame, raw: pd.DataFrame) -> np.ndarray:
+    traded = raw.drop_duplicates(["ticker", "date"]).set_index(["ticker", "date"])
+    value = traded["close"] * traded["volume"]
+    return value.reindex(pd.MultiIndex.from_frame(bars[["ticker", "date"]])).to_numpy()
 
 
 def repair_negative_adjustment(bars: pd.DataFrame, raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
@@ -214,6 +220,7 @@ def build_daily_panel(daily: pd.DataFrame, raw: pd.DataFrame, sources: pd.DataFr
     bars, untraded, adjustment_errors = drop_untraded_days(bars, raw, restart_after_halts=False)
     funnel["after removing untraded days (zero volume, frozen price)"] = len(bars)
     bars["segment"] = restart_after_gaps(bars, calendar)
+    bars["traded_value"] = traded_value(bars, raw)
 
     bars = add_more_price_features(add_price_features(bars))
     bars["fwd_ret_1d"] = bars.groupby(["ticker", "segment"])["close"].shift(-1) / bars["close"] - 1
