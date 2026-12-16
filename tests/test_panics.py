@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from ai_stock_direction.panel import company_info, others_mean, recovery_days, recovery_label
+from ai_stock_direction.panel import company_info, others_mean, recovery_days, recovery_label, traded_value
 
 
 def test_recovery_counts_days_until_the_price_before_the_panic_week_is_back(bars_factory):
@@ -47,3 +47,11 @@ def test_both_alphabet_share_classes_count_as_ai():
 
     assert info["is_ai"].to_dict() == {"GOOG": True, "GOOGL": True, "KO": False}
     assert info.loc["GOOGL", "ai_layer"] == info.loc["GOOG", "ai_layer"]
+
+
+def test_traded_value_uses_the_price_and_volume_as_traded():
+    bars = pd.DataFrame({"ticker": ["X", "X"], "date": ["2024-01-02", "2024-01-03"], "close": [9.5, 9.6]})
+    raw = pd.DataFrame({"ticker": ["X", "X"], "date": ["2024-01-02", "2024-01-03"], "close": [10.0, 10.1],
+                        "volume": [100.0, 200.0]})
+
+    assert traded_value(bars, raw).tolist() == [1000.0, 2020.0]
