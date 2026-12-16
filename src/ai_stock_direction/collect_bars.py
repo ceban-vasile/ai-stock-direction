@@ -58,6 +58,12 @@ def fetch_chunk(symbols: list[str], start: str, end: str, timeframe: str, adjust
     return frame.sort_values(["ticker", "timestamp"], ignore_index=True)
 
 
+def next_start(frame: pd.DataFrame, timeframe: str) -> str:
+    last = frame["timestamp"].max().tz_convert("America/New_York")
+    return (last.normalize() + pd.Timedelta(days=1)).strftime("%Y-%m-%d") if timeframe == "1Day" else (
+        (last + pd.Timedelta(minutes=30)).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
 def collect(symbols: list[str], start: str, end: str, timeframe: str, adjustment: str, feed: str,
             headers: dict, out: Path, get: Getter = get_json, pause: float = REQUEST_PAUSE) -> dict:
     folder = out / f"{timeframe}_{adjustment}"
@@ -68,7 +74,16 @@ def collect(symbols: list[str], start: str, end: str, timeframe: str, adjustment
         path = folder / f"part-{number:03d}.parquet"
         if path.exists() and set(pd.read_parquet(path, columns=["ticker"])["ticker"]) <= set(chunk):
             frame = pd.read_parquet(path)
+            frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True)
+            resume = next_start(frame, timeframe)
             state = "cached"
+            if resume < end:
+                fresh = fetch_chunk(chunk, resume, end, timeframe, adjustment, feed, headers, get, pause)
+                frame = (pd.concat([frame, fresh], ignore_index=True)
+                         .drop_duplicates(["ticker", "timestamp"], keep="last")
+                         .sort_values(["ticker", "timestamp"], ignore_index=True))
+                frame.to_parquet(path, index=False)
+                state = f"extended by {len(fresh):,} bars from {resume}"
         else:
             frame = fetch_chunk(chunk, start, end, timeframe, adjustment, feed, headers, get, pause)
             frame.to_parquet(path, index=False)
