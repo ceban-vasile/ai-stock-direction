@@ -24,17 +24,22 @@ def test_chunk_follows_pages_and_keeps_intraday_timestamps():
     assert frame.loc[frame["ticker"] == "AAA", "timestamp"].dt.strftime("%H:%M").tolist() == ["14:30", "15:00", "15:30"]
 
 
-def test_collect_reuses_parts_already_on_disk(tmp_path):
+def test_collect_reuses_parts_on_disk_and_only_fetches_the_new_days(tmp_path):
     calls = []
+    days = {"2024-01-01T00:00:00Z": "2024-01-02T05:00:00Z", "2024-01-03T00:00:00Z": "2024-01-03T05:00:00Z"}
 
     def fake_get(params, headers):
         calls.append(params)
-        return {"bars": {s: [bar("2024-01-02T05:00:00Z")] for s in params["symbols"].split(",")}}
+        return {"bars": {s: [bar(days[params["start"]])] for s in params["symbols"].split(",")}}
 
-    first = collect(["AAA", "BBB"], "2024-01-01", "2024-01-05", "1Day", "all", "sip", {}, tmp_path, fake_get, pause=0)
-    again = collect(["AAA", "BBB"], "2024-01-01", "2024-01-05", "1Day", "all", "sip", {}, tmp_path, fake_get, pause=0)
+    collect(["AAA", "BBB"], "2024-01-01", "2024-01-03", "1Day", "all", "sip", {}, tmp_path, fake_get, pause=0)
+    extended = collect(["AAA", "BBB"], "2024-01-01", "2024-01-04", "1Day", "all", "sip", {}, tmp_path, fake_get,
+                       pause=0)
+    unchanged = collect(["AAA", "BBB"], "2024-01-01", "2024-01-04", "1Day", "all", "sip", {}, tmp_path, fake_get,
+                        pause=0)
 
-    assert len(calls) == 1 and first == again
+    assert [c["start"] for c in calls] == ["2024-01-01T00:00:00Z", "2024-01-03T00:00:00Z"]
+    assert extended["AAA"]["bars"] == 2 and extended == unchanged
 
 
 def test_renamed_companies_are_downloaded_once_and_etfs_added():

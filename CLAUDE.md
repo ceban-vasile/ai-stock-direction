@@ -32,7 +32,7 @@ python -m ai_stock_direction.intraday                    # data/raw/bars/30Min_i
 
 ## Layout
 
-- `src/ai_stock_direction/panel.py` builds the modelling table `data/processed/daily_panel.parquet`: renames, cleaning, the 21 features in `FEATURE_GROUPS`, targets `y_up_1d`, `y_up_5d`, `y_beat_median_5d`, crash events, yearly benchmark. Notebook 02 calls `build_daily_panel` / `save_panel`.
+- `src/ai_stock_direction/panel.py` builds the modelling table `data/processed/daily_panel.parquet`: renames, cleaning, the 21 numeric features in `FEATURE_GROUPS` (plus the categories `gics_sector`, `is_ai`, `ai_layer`; `period` and `block` are never inputs), targets `y_up_1d`, `y_up_5d`, `y_beat_median_5d`, crash events, yearly benchmark. Notebook 02 calls `build_daily_panel` / `save_panel`.
 - `cleaning.py`: untraded days (zero volume, non-positive or frozen price), wrong adjustments, history restarts (`segment`).
 - `alpaca.py`: HTTP client (standard library only); `collect_bars.py`, `intraday.py`, `membership.py`, `macro.py`: downloaders.
 - `config.py`: paths (`AI_STOCK_DIRECTION_HOME` overrides the root) and thresholds.
